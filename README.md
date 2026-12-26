@@ -102,10 +102,6 @@ SupplyChainIQ/
 │   └── run_dataco_etl.py         # Repeatable ETL CLI (--dry-run supported)
 ├── database/migrations/
 │   └── 001_phase1_foundation.sql # meta + dataco star-schema DDL & source seed
-├── docs/
-│   ├── architecture/             # Infrastructure & setup documentation
-│   ├── data-dictionaries/        # Warehouse schema & dropped-column rationale
-│   └── datasets/                 # Candidate dataset review & DataCo audit report
 ├── frontend/
 │   ├── src/                      # React 18 + TypeScript dashboard (6 views)
 │   └── package.json
@@ -150,11 +146,3 @@ $env:PYTHONPATH = "backend"
 
 cd frontend; npm run build
 ```
-
----
-
-## Documentation
-
-- **[docs/datasets/dataco-audit.md](docs/datasets/dataco-audit.md)** — DataCo dataset audit (grain, PII, leakage, quality).
-- **[docs/data-dictionaries/dataco-dictionary.md](docs/data-dictionaries/dataco-dictionary.md)** — Warehouse table/column dictionary and dropped-column rationale.
-- **[docs/architecture/phase1-setup.md](docs/architecture/phase1-setup.md)** — Database connection and migration setup guide.

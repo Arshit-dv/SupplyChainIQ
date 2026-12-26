@@ -40,6 +40,7 @@ pnpm-debug.log*
 data/
 raw/
 processed/
+docs/
 *.csv
 *.parquet
 *.zip
