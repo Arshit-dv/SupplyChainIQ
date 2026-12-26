@@ -10,7 +10,8 @@ import type {
   TrendPoint,
 } from './types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://127.0.0.1:8000/api/v1';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || 'http://127.0.0.1:8000/api/v1';
+const API_BASE = RAW_API_BASE.replace(/\/+$/, '');
 
 function buildQuery(filters: Partial<FilterState>, extra?: Record<string, string | number | undefined>): string {
   const params = new URLSearchParams();

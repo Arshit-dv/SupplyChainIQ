@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.health import router as health_router
 from app.api.v1 import router as v1_router
@@ -28,6 +29,13 @@ def create_app() -> FastAPI:
 
     app.include_router(health_router)
     app.include_router(v1_router)
+
+    @app.exception_handler(Exception)
+    async def _unhandled_exception_handler(_request: Request, _exc: Exception) -> JSONResponse:
+        if settings.app_env == "production":
+            return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+        return JSONResponse(status_code=500, content={"detail": str(_exc)})
+
     return app
 
 
