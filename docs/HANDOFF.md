@@ -6,14 +6,14 @@
 
 ## 1. Quick Status Snapshot
 
-- **Last updated:** 2026-12-24
-- **Current phase:** **Phase 3 (Core FastAPI endpoints & React editorial dashboard — build complete, ready for local preview & Phase 4 data mining)**
+- **Last updated:** 2026-12-26
+- **Current phase:** **Phase 4 (Initial Data Mining — Methods B, C, D, E built, evaluated, and wired to `/api/v1/analytics/phase4` & Data Mining dashboard tab)**
 - **Workspace path:** `c:\Users\Arshit\Desktop\Overlord\SupplyChainIQ`
-- **Release 1 target dataset:** DataCo Smart Supply Chain — **APPROVED for Release 1 ETL** (`docs/datasets/dataco-audit.md`)
-- **Git initialized:** Yes *(user ran `git init` on 2026-12-20; initial commit not yet confirmed)*
-- **Cloud accounts configured:** **Neon PostgreSQL connected & migrated** (`001_phase1_foundation.sql` applied). Object storage (Backblaze B2) deferred for Release 1. GitHub, Render, Vercel accounts exist (not yet deployed).
+- **Release 1 target dataset:** DataCo Smart Supply Chain — **APPROVED & LOADED in Neon** (`docs/datasets/dataco-audit.md`)
+- **Git initialized:** Yes *(GitHub synced; commits `0ceb020`, `b1170ff`)*
+- **Cloud accounts configured:** **Neon PostgreSQL connected, migrated, and loaded** (`001_phase1_foundation.sql` applied; live dashboard verified with filters and charts). Object storage (Cloudflare R2 / Backblaze B2) is **not used** for Release 1. GitHub synced; Render and Vercel accounts exist (not yet deployed).
 - **Active blockers:** None
-- **Immediate next step:** Preview the dashboard locally (FastAPI + Vite dev server), verify live Neon data across all 5 tabs, then move into **Phase 4 (Initial Data Mining — clustering, anomaly detection, late-delivery classification)** and **Phase 6 deployment (Render + Vercel)**.
+- **Immediate next step:** Preview the new **Data Mining** tab locally against FastAPI, then decide on **Phase 5 (Demand & procurement expansion)** or **Phase 6 (Hardening & deployment to Render + Vercel)**.
 
 ---
 
@@ -49,9 +49,9 @@ Keep these non-negotiables in mind on every change:
 | --- | --- | --- | --- |
 | 0 | Feasibility & data audit | **Done** | DataCo audited (`docs/datasets/dataco-audit.md`), profiling script saved (`data-engineering/validation/profile_dataco.py`), free-tier checklist verified (`docs/architecture/free-tier-checklist.md`) |
 | 1 | Foundation (repo, env, remotes, registry, CI) | **Done** | `.venv` set up, FastAPI `/health` & `/health/ready` (3 pytest tests passing), GitHub Actions CI, Neon PostgreSQL connected & `001_phase1_foundation.sql` applied (object storage deferred) |
-| 2 | First complete ETL pipeline (DataCo) | **Done** | Modular ETL built, **6/6 pytest passing**, dry-run verified (`180,519 valid / 0 rejected`), data dictionary documented |
+| 2 | First complete ETL pipeline (DataCo) | **Done** | Modular ETL built, **6/6 pytest passing**, dry-run verified (`180,519 valid / 0 rejected`), Neon loaded & verified, data dictionary documented |
 | 3 | Core application & EDA (FastAPI + React) | **Done** | 7 `/api/v1/*` endpoints, **11/11 pytest passing**, editorial/artistic React+TS+Vite dashboard (5 tabs, `lucide-react` icons, zero emojis, no neon), production build passing |
-| 4 | Initial data mining (min 2 evaluated methods) | Not started | Depends on Phase 2/3 |
+| 4 | Initial data mining (min 2 evaluated methods) | **Done** | **4 evaluated methods** (B: Isolation Forest + IQR, C: K-Means $k=6$ / Silhouette `0.3933`, D: FP-Growth basket rules, E: Holt-Winters vs Seasonal Naive); `16/16` pytest & `npm run build` passing; `Data Mining` tab live |
 | 5 | Demand & procurement expansion | Not started | Separate data marts after licence/schema review |
 | 6 | Hardening & release | Not started | Error handling, security, tests, free-tier monitoring |
 | 7 | Optional extensions | Deferred | Only if justified & feasible |
@@ -63,7 +63,7 @@ Keep these non-negotiables in mind on every change:
 - [ ] At least one source-to-warehouse ETL pipeline repeatable, validated, logged, documented
 - [ ] Order & logistics analysis + product-level exploration working
 - [ ] Filters + aggregate insights + record-level evidence inspection working
-- [ ] At least two appropriate data mining/predictive techniques implemented & evaluated
+- [x] At least two appropriate data mining/predictive techniques implemented & evaluated
 - [ ] Dataset provenance, licence/terms, coverage, schema, data quality documented
 - [ ] Automated tests cover core transformations and API behaviour
 - [ ] No secrets exposed in frontend or committed to version control
@@ -73,15 +73,15 @@ Keep these non-negotiables in mind on every change:
 
 ## 4. Repository Structure Status
 
-Created per Section 11 of the specification. Empty leaf directories contain `.gitkeep` so they are preserved in Git.
+Created per Section 11 of the specification. Empty leaf directories (e.g., `analytics/` before Phase 4) contain `.gitkeep` so they are preserved in Git.
 
-- `frontend/` — placeholder
-- `backend/app/{api,core,schemas,services,analytics}/`, `backend/tests/` — placeholders
-- `data-engineering/{ingestion,transformations,validation,warehouse}/` — placeholders
-- `analytics/{eda,clustering,anomaly-detection,classification,association,forecasting}/` — placeholders
-- `database/migrations/` — placeholder
-- `docs/{architecture,datasets,data-dictionaries,api}/` — placeholders (`docs/HANDOFF.md` active)
-- `tests/`, `.github/workflows/` — placeholders
+- `frontend/` — active (React 18 + TypeScript + Vite 5 + Recharts + `lucide-react` editorial dashboard)
+- `backend/app/{api,core,schemas,services,analytics}/`, `backend/tests/` — active (`health.py`, `v1.py`, `dataco_service.py`, `phase4_service.py`, `phase4_results.json`, 9 pytest tests)
+- `data-engineering/{ingestion,transformations,validation,warehouse}/` — active (DataCo profiler, modular ETL, migration/verification scripts)
+- `analytics/{clustering,association,anomaly-detection,forecasting}/` — active (`customer_clustering.py`, `basket_rules.py`, `order_anomalies.py`, `demand_forecasting.py`, `run_phase4_analytics.py`); `analytics/eda/`, `analytics/classification/` — placeholders
+- `database/migrations/` — active (`001_phase1_foundation.sql`)
+- `docs/` — active (`HANDOFF.md`, `PROJECT_GUIDE.md`, `architecture/`, `datasets/`, `data-dictionaries/`); `docs/api/` — placeholder
+- `tests/` — active (`test_dataco_etl.py`, 3 pytest tests); `.github/workflows/` — active (`ci.yml`)
 - Root files: `.gitignore`, `.env.example`, `README.md`
 
 ---
@@ -169,6 +169,22 @@ Created per Section 11 of the specification. Empty leaf directories contain `.gi
 - Scaffolded `frontend/` (React 18, TypeScript, Vite 5, Recharts 2, `lucide-react`), built 5 editorial tabs (`Overview`, `Order & Logistics`, `Products`, `Data Explorer`, `Provenance`).
 - Fixed Windows/npm `tsconfig.json` implicit `@types` error by setting `"types": ["vite/client"]` and verified `tsc -b && vite build`.
 - **Left unfinished / next up:** User previews live app locally against Neon, then start **Phase 4 (Initial Data Mining)** & update CI to include `npm run build`.
+
+### 2026-12-26 — Session 5 (Pre-Phase 4 Audit & CI/Doc Sync)
+- Confirmed GitHub sync (`0ceb020`, `b1170ff`), live Neon warehouse data, and local React dashboard with working filters and charts (no Cloudflare R2 or Backblaze B2 used for Release 1).
+- Verified `pytest backend/tests tests -v` (11/11 passing) and `frontend` production build (`tsc -b && vite build`).
+- Updated `.github/workflows/ci.yml` to add `frontend-build` (`npm ci` + `npm run build`) and synced `HANDOFF.md`, `PROJECT_GUIDE.md`, and `README.md`.
+- **Next up:** **Phase 4 (Initial Data Mining — minimum 2 evaluated methods)**.
+
+### 2026-12-26 — Session 5 (continued: Phase 4 Data Mining Implemented & Evaluated)
+- Added `analytics/requirements.txt` (`scikit-learn`, `mlxtend`, `statsmodels`) and shared loader `analytics/common.py` reusing the Phase 2 ETL pipeline (`180,519` rows).
+- Implemented and evaluated 4 methods:
+  - **Method C (`analytics/clustering/customer_clustering.py`):** RFM + logistics K-Means at `customer_id` grain (`20,652` customers); selected `k=6` with `Silhouette=0.3933`.
+  - **Method D (`analytics/association/basket_rules.py`):** FP-Growth at `order_id` multi-item basket grain (`15` category rules, `15` product rules; disambiguated `Electronics` by department; documented honest `lift <= 1.0x`).
+  - **Method B (`analytics/anomaly-detection/order_anomalies.py`):** Isolation Forest (`1,806` flagged / `1.0%`) + Tukey IQR baseline (`1,804` overlap with 2+ IQR flags) with top `25` inspectable `order_item_id` evidence rows (never labeled as fraud).
+  - **Method E (`analytics/forecasting/demand_forecasting.py`):** Chronological holdout (`6` months) comparing Holt-Winters (`77.28%` MAPE) vs Seasonal Naive (`67.29%` MAPE) — documented `2017-11..2018-01` dataset wind-down.
+- Exported lightweight `backend/app/analytics/phase4_results.json` (`45.8 KB`), added `/api/v1/analytics/phase4`, built the **Data Mining** tab in `frontend/src/App.tsx`, and updated `.github/workflows/ci.yml` to install `analytics/requirements.txt`.
+- **Verified:** `16/16` pytest passing (`backend/tests` + `tests/test_dataco_etl.py` + `tests/test_phase4_analytics.py`) and `frontend` `npm run build` passing.
 
 ---
 

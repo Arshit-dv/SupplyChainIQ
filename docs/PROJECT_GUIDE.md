@@ -27,19 +27,17 @@ Think of it as turning messy raw CSV files into a trustworthy, interactive websi
 
 ```mermaid
 flowchart LR
-    A["Public Dataset\n(DataCo CSVs)"] --> B["Remote Object Storage\n(Cloudflare R2 - Raw copy)"]
-    B --> C["ETL Pipeline\n(Python: Clean & Validate)"]
-    C --> D["Analytical Warehouse\n(Neon PostgreSQL)"]
-    C --> E["Processed Parquet Files\n(Cloudflare R2)"]
-    D --> F["Data Mining / ML\n(Scikit-learn, etc.)"]
-    D --> G["Backend API\n(FastAPI)"]
-    F --> G
-    G --> H["Web App / Dashboard\n(React + TypeScript + Plotly)"]
+    A["Public Dataset\n(DataCo CSVs)"] --> B["ETL Pipeline\n(Python: Clean & Validate)"]
+    B --> C["Analytical Warehouse\n(Neon PostgreSQL)"]
+    C --> D["Data Mining / ML\n(Scikit-learn, etc.)"]
+    C --> E["Backend API\n(FastAPI)"]
+    D --> E
+    E --> F["Web App / Dashboard\n(React + TypeScript + Recharts)"]
 ```
 
 In plain words:
 1. **Source:** We start with public, licensed datasets (first: **DataCo Smart Supply Chain**, ~95.9 MB CSV).
-2. **Object Storage (Raw):** Think of Cloudflare R2 as a cheap, cloud hard drive for untouched original files (and compressed Parquet copies). We never edit the raw copy.
+2. **Object Storage (Deferred for Release 1):** For Release 1, we skip remote object storage (no Cloudflare R2 or Backblaze B2) and load DataCo directly into Neon PostgreSQL. Remote object storage can be added later when scaling to larger datasets.
 3. **ETL (Extract, Transform, Load):** Python scripts read the raw data, check for bad/duplicate/missing values, remove personal info (PII), log every rejected row with a reason, and shape the clean data into tidy tables.
 4. **Warehouse (PostgreSQL):** Neon hosts our structured analytical tables — fast to filter, group, and query from an API.
 5. **Data Mining / ML:** We train and evaluate models *only* where the data supports them, keeping honest metrics and avoiding "cheating" (target leakage).
@@ -79,7 +77,7 @@ You don't need to memorize all 24 folders — just think of **5 buckets**:
 
 ## 5. Build Walkthrough (Updated as We Progress)
 
-### Chapter 0 — Foundation & Dataset Placement *(Current)*
+### Chapter 0 — Foundation & Dataset Placement *(Completed)*
 - **What we did:**
   - Read and locked in the 8-page SupplyChainIQ Project Plan & Scope Specification.
   - Created the full repository folder layout matching Section 11 of the plan.
@@ -121,7 +119,7 @@ You don't need to memorize all 24 folders — just think of **5 buckets**:
 - **Note on Object Storage:** Cloudflare R2 asked for a credit card, so we skipped it! We're running Release 1 with **Neon PostgreSQL only** for now (DataCo fits comfortably in Neon's 1 GB free tier). When we add bigger datasets later (like M5), we can plug in **Backblaze B2** (10 GB free, no card required for private buckets) without changing our code.
 - **Step-by-step setup guide for you:** [phase1-setup.md](architecture/phase1-setup.md).
 
-### Chapter 3 — Phase 2: The DataCo ETL Pipeline *(Code & Tests Ready — Ready to Load Neon)*
+### Chapter 3 — Phase 2: The DataCo ETL Pipeline *(Completed — Loaded into Neon)*
 - **What we built (4 clean stages under `data-engineering/`):**
   1. **Extract (`ingestion/extract_dataco.py`):** Reads the raw CSV using `cp1252` encoding and verifies its SHA-256 fingerprint.
   2. **Transform (`transformations/transform_dataco.py`):** Drops PII (names, emails, passwords, streets, zipcodes, lat/lon), empty/constant columns, and 6 duplicate alias columns; trims trailing spaces; parses dates into `YYYYMMDD` keys.
@@ -139,6 +137,14 @@ You don't need to memorize all 24 folders — just think of **5 buckets**:
   - Built with **React + TypeScript + Vite**, **`lucide-react`** crisp line icons, and **`recharts`** SVG charts.
   - Designed with an **archival editorial print aesthetic** (warm paper `#F6F2EA`, ink `#1F1E1B`, *Fraunces* serif headings + *IBM Plex Sans* body + *IBM Plex Mono* figures, muted slate/terracotta/sage/ochre palette) — **zero emojis**, **no neon glow**.
   - 5 views: **Overview**, **Order & Logistics**, **Products**, **Data Explorer** (searchable/sortable underlying order rows), and **Provenance** (live source registry & ETL audit log).
+
+### Chapter 5 — Phase 4: Initial Data Mining & Evaluation *(Completed)*
+- **What we built (4 evaluated methods under `analytics/`):**
+  1. **Method C — Customer Clustering (`clustering/customer_clustering.py`):** Grouped `180,519` line items to `20,652` unique customers (`customer_id` grain), standardized RFM + discount + late-delivery features, and evaluated K-Means across $k=2..7$ (selected `k=6`, Silhouette `0.3933`).
+  2. **Method D — Market Basket Rules (`association/basket_rules.py`):** Used FP-Growth on multi-item `order_id` baskets (deduplicated per order, with department tags so `Electronics` in Footwear vs Outdoors never collide). Honest finding: top pairs have high support/confidence, but `lift` is around `0.87x–0.90x` (no strong positive cross-sell affinity in this benchmark dataset).
+  3. **Method B — Statistical Anomaly Detection (`anomaly-detection/order_anomalies.py`):** Combined Isolation Forest (`1%` contamination → `1,806` rows) with a transparent Tukey `1.5×IQR` baseline (`1,804` overlap with 2+ IQR flags) and surfaced the top `25` `order_item_id` evidence records with their top driving features (never labeling outliers as fraud).
+  4. **Method E — Demand Forecasting (`forecasting/demand_forecasting.py`):** Used a strict chronological 6-month holdout split (never shuffled) comparing Holt-Winters Exponential Smoothing (`77.28%` sales MAPE) against Seasonal Naive (`67.29%`) and a 3-month Moving Average. Honest finding: sales hold steady at `~$1.0M–$1.1M/mo` through `2017-10`, then drop sharply in `2017-11..2018-01` as the dataset winds down.
+- **Serving & Dashboard:** Exported a compact `45.8 KB` JSON artifact (`backend/app/analytics/phase4_results.json`) served via `/api/v1/analytics/phase4` and visualized in the new **Data Mining** tab — keeping Render's 512 MB RAM safe.
 
 ---
 
@@ -173,3 +179,6 @@ You don't need to memorize all 24 folders — just think of **5 buckets**:
 | **CORS** | Browser security rule that controls which frontend website URLs are allowed to ask your backend API for data. |
 | **Pagination** | Loading big tables a slice at a time (e.g., 25 rows per page) instead of freezing the browser with 180,519 rows at once. |
 | **Parameterized query** | Keeping user filter text separate from SQL commands so malicious input can never hijack your database (prevents SQL injection). |
+| **Silhouette Score** | A clustering quality score from `-1` to `+1` measuring how similar points are to their own cluster compared to other clusters. |
+| **Support / Confidence / Lift** | Basket rule metrics: **Support** = how often items appear together; **Confidence** = how often B appears given A; **Lift** = whether they appear together *more* (`>1`) or *less* (`<1`) than random chance. |
+| **Seasonal Naive Baseline** | A simple benchmark forecast that predicts this month will equal the same month last year (`t - 12`), used to test whether a complex model actually adds value. |

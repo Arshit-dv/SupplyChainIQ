@@ -149,3 +149,142 @@ export interface ProvenanceResponse {
   etl_runs: EtlRunEntry[];
   warehouse_row_counts: Record<string, number>;
 }
+
+export interface ClusterEvaluation {
+  k: number;
+  silhouette_score: number;
+  inertia: number;
+}
+
+export interface ClusterProfile {
+  cluster_id: number;
+  label: string;
+  customer_count: number;
+  share_pct: number;
+  avg_recency_days: number;
+  avg_order_frequency: number;
+  avg_monetary_sales: number;
+  avg_discount_rate: number;
+  avg_late_delivery_rate: number;
+  top_segment: string;
+}
+
+export interface AssociationRuleItem {
+  antecedents: string[];
+  consequents: string[];
+  support: number;
+  confidence: number;
+  lift: number;
+  leverage: number;
+}
+
+export interface AssociationLevelResult {
+  multi_item_orders: number;
+  unique_items: number;
+  frequent_itemsets_count: number;
+  rules: AssociationRuleItem[];
+}
+
+export interface AnomalyFeatureSummary {
+  feature: string;
+  q1: number;
+  q3: number;
+  iqr_low: number;
+  iqr_high: number;
+  iqr_outlier_count: number;
+  iforest_flagged_pct: number;
+}
+
+export interface AnomalyRecord {
+  order_item_id: number;
+  order_id: number;
+  order_date: string;
+  product_name: string;
+  market: string;
+  shipping_mode: string;
+  delivery_status: string;
+  sales: number;
+  order_profit: number;
+  item_discount_rate: number;
+  item_quantity: number;
+  shipping_delay_days: number;
+  anomaly_score: number;
+  iqr_flag_count: number;
+  top_drivers: string[];
+}
+
+export interface ForecastPoint {
+  month: string;
+  split: 'train' | 'test';
+  actual: number;
+  holt_winters: number | null;
+  seasonal_naive: number | null;
+}
+
+export interface ForecastModelMetrics {
+  mae: number;
+  rmse: number;
+  mape_pct: number;
+}
+
+export interface ForecastSeriesBlock {
+  train_months: number;
+  test_months: number;
+  train_range: string;
+  test_range: string;
+  models: {
+    holt_winters: ForecastModelMetrics;
+    seasonal_naive: ForecastModelMetrics;
+    moving_avg_3m: ForecastModelMetrics;
+  };
+  series: ForecastPoint[];
+}
+
+export interface Phase4AnalyticsResponse {
+  generated_at_utc: string;
+  dataset_id: string;
+  source_sha256: string;
+  rows_analyzed: number;
+  clustering: {
+    method: string;
+    grain: string;
+    customer_count: number;
+    features_used: string[];
+    selected_k: number;
+    selected_silhouette: number;
+    k_evaluations: ClusterEvaluation[];
+    clusters: ClusterProfile[];
+    notes: string;
+  };
+  association: {
+    method: string;
+    grain: string;
+    total_orders: number;
+    category_level: AssociationLevelResult;
+    product_level: AssociationLevelResult;
+    notes: string;
+  };
+  anomalies: {
+    method: string;
+    grain: string;
+    rows_evaluated: number;
+    contamination: number;
+    iforest_anomaly_count: number;
+    iforest_anomaly_rate_pct: number;
+    iqr_multi_outlier_count: number;
+    overlap_with_iqr_multi: number;
+    features_used: string[];
+    feature_summary: AnomalyFeatureSummary[];
+    top_records: AnomalyRecord[];
+    notes: string;
+  };
+  forecasting: {
+    method: string;
+    grain: string;
+    complete_months: number;
+    dropped_partial_months: string[];
+    sales_forecast: ForecastSeriesBlock;
+    orders_forecast: ForecastSeriesBlock;
+    notes: string;
+  };
+}

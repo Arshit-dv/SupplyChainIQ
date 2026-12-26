@@ -4,6 +4,7 @@ import type {
   LogisticsResponse,
   OverviewResponse,
   PaginatedOrdersResponse,
+  Phase4AnalyticsResponse,
   ProductsResponse,
   ProvenanceResponse,
   TrendPoint,
@@ -45,4 +46,5 @@ export const api = {
       `/orders${buildQuery(filters, { page, page_size: pageSize, sort, search })}`
     ),
   provenance: () => fetchJson<ProvenanceResponse>('/provenance'),
+  phase4Analytics: () => fetchJson<Phase4AnalyticsResponse>('/analytics/phase4'),
 };

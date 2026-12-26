@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
+from app.analytics import phase4_service
 from app.core.db import get_db
 from app.schemas.analytics import (
     FilterOptions,
@@ -90,3 +91,12 @@ def orders(
 @router.get("/provenance", response_model=ProvenanceResponse)
 def provenance(db: Session = Depends(get_db)) -> dict:
     return dataco_service.get_provenance(db)
+
+
+@router.get("/analytics/phase4")
+def analytics_phase4() -> dict:
+    """Return precomputed Phase 4 data mining results (Methods B, C, D, E)."""
+    try:
+        return phase4_service.get_phase4_results()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

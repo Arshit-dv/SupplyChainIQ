@@ -101,3 +101,14 @@ def test_provenance_endpoint(monkeypatch) -> None:
     resp = client.get("/api/v1/provenance")
     assert resp.status_code == 200
     assert resp.json()["warehouse_row_counts"]["dataco.fact_order_items"] == 180519
+
+
+def test_analytics_phase4_endpoint(monkeypatch) -> None:
+    monkeypatch.setattr(
+        v1_module.phase4_service,
+        "get_phase4_results",
+        lambda: {"dataset_id": "dataco_smart_supply_chain", "rows_analyzed": 180519},
+    )
+    resp = client.get("/api/v1/analytics/phase4")
+    assert resp.status_code == 200
+    assert resp.json()["rows_analyzed"] == 180519

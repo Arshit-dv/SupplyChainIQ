@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   AlertCircle,
   BookOpen,
   ChevronLeft,
@@ -22,6 +23,8 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -41,12 +44,13 @@ import type {
   LogisticsResponse,
   OverviewResponse,
   PaginatedOrdersResponse,
+  Phase4AnalyticsResponse,
   ProductsResponse,
   ProvenanceResponse,
   TrendPoint,
 } from './types';
 
-type TabKey = 'overview' | 'logistics' | 'products' | 'explorer' | 'provenance';
+type TabKey = 'overview' | 'logistics' | 'products' | 'mining' | 'explorer' | 'provenance';
 
 const EMPTY_FILTERS: FilterState = {
   market: '',
@@ -93,6 +97,9 @@ export default function App() {
   const [products, setProducts] = useState<ProductsResponse | null>(null);
   const [orders, setOrders] = useState<PaginatedOrdersResponse | null>(null);
   const [provenance, setProvenance] = useState<ProvenanceResponse | null>(null);
+  const [mining, setMining] = useState<Phase4AnalyticsResponse | null>(null);
+  const [ruleLevel, setRuleLevel] = useState<'category' | 'product'>('category');
+  const [forecastMetric, setForecastMetric] = useState<'sales' | 'orders'>('sales');
 
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState('order_ts_desc');
@@ -140,6 +147,9 @@ export default function App() {
         } else if (tab === 'provenance') {
           const pv = await api.provenance();
           if (!cancelled) setProvenance(pv);
+        } else if (tab === 'mining') {
+          const mn = await api.phase4Analytics();
+          if (!cancelled) setMining(mn);
         }
       } catch (err) {
         if (!cancelled) {
@@ -165,6 +175,7 @@ export default function App() {
       { key: 'overview', label: 'Overview', icon: Compass },
       { key: 'logistics', label: 'Order & Logistics', icon: Truck },
       { key: 'products', label: 'Products', icon: Package },
+      { key: 'mining', label: 'Data Mining', icon: Activity },
       { key: 'explorer', label: 'Data Explorer', icon: FileSearch },
       { key: 'provenance', label: 'Provenance', icon: BookOpen },
     ],
@@ -210,8 +221,8 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Shared filter strip (hidden on provenance) */}
-      {tab !== 'provenance' && (
+      {/* Shared filter strip (hidden on provenance & precomputed data mining) */}
+      {tab !== 'provenance' && tab !== 'mining' && (
         <section className="filter-strip" aria-label="Analytical filters">
           <div className="filter-field">
             <label htmlFor="f-market">Market</label>
@@ -833,6 +844,277 @@ export default function App() {
           </div>
         </main>
       )}
+
+      {/* ---------------- DATA MINING (PHASE 4) ---------------- */}
+      {!loading && !error && tab === 'mining' && mining && (() => {
+        const fcBlock =
+          forecastMetric === 'sales'
+            ? mining.forecasting.sales_forecast
+            : mining.forecasting.orders_forecast;
+        const activeRules =
+          ruleLevel === 'category'
+            ? mining.association.category_level
+            : mining.association.product_level;
+
+        return (
+          <main className="page-section">
+            <div className="section-heading">
+              <h2>Evaluated Data Mining — Methods B, C, D &amp; E</h2>
+              <span className="section-note">
+                {formatInt(mining.rows_analyzed)} clean rows · SHA {mining.source_sha256.slice(0, 12)}
+              </span>
+            </div>
+
+            {/* Method C: Customer RFM + Logistics Clustering */}
+            <div className="grid-wide-narrow" style={{ marginBottom: 20 }}>
+              <div className="panel">
+                <div className="panel-header">
+                  <h3 className="panel-title">Method C · Customer Segments (K-Means, k={mining.clustering.selected_k})</h3>
+                  <span className="panel-caption">
+                    Silhouette {mining.clustering.selected_silhouette} · {formatInt(mining.clustering.customer_count)} customers
+                  </span>
+                </div>
+                <div className="table-wrap">
+                  <table className="ledger-table">
+                    <thead>
+                      <tr>
+                        <th>Segment</th>
+                        <th className="num">Customers</th>
+                        <th className="num">Share</th>
+                        <th className="num">Recency (d)</th>
+                        <th className="num">Orders</th>
+                        <th className="num">Avg Sales</th>
+                        <th className="num">Late Rate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mining.clustering.clusters.map((c) => (
+                        <tr key={c.cluster_id}>
+                          <td>
+                            <strong>{c.label}</strong>
+                            <div style={{ fontSize: 11, color: PALETTE.muted }}>{c.top_segment}</div>
+                          </td>
+                          <td className="num">{formatInt(c.customer_count)}</td>
+                          <td className="num">{c.share_pct.toFixed(1)}%</td>
+                          <td className="num">{c.avg_recency_days.toFixed(0)}</td>
+                          <td className="num">{c.avg_order_frequency.toFixed(2)}</td>
+                          <td className="num">{formatCurrency(c.avg_monetary_sales)}</td>
+                          <td className="num">{formatPct(c.avg_late_delivery_rate * 100)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p style={{ fontSize: 12, color: PALETTE.muted, marginTop: 10, marginBottom: 0 }}>
+                  {mining.clustering.notes}
+                </p>
+              </div>
+
+              <div className="panel">
+                <div className="panel-header">
+                  <h3 className="panel-title">Silhouette by k</h3>
+                  <span className="panel-caption">StandardScaler</span>
+                </div>
+                <div style={{ width: '100%', height: 240 }}>
+                  <ResponsiveContainer>
+                    <BarChart data={mining.clustering.k_evaluations}>
+                      <CartesianGrid stroke={PALETTE.rule} strokeDasharray="2 3" />
+                      <XAxis dataKey="k" stroke={PALETTE.muted} fontSize={12} />
+                      <YAxis stroke={PALETTE.muted} fontSize={12} domain={[0, 'auto']} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Bar dataKey="silhouette_score" name="Silhouette" fill={PALETTE.slate} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+
+            {/* Method E: Chronological Demand Forecasting */}
+            <div className="panel" style={{ marginBottom: 20 }}>
+              <div className="panel-header">
+                <div>
+                  <h3 className="panel-title">Method E · Monthly Demand Forecasting (Chronological Holdout)</h3>
+                  <span className="panel-caption">
+                    Train: {fcBlock.train_range} · Test: {fcBlock.test_range}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className={`tab-btn ${forecastMetric === 'sales' ? 'active' : ''}`}
+                    onClick={() => setForecastMetric('sales')}
+                  >
+                    Sales ($)
+                  </button>
+                  <button
+                    type="button"
+                    className={`tab-btn ${forecastMetric === 'orders' ? 'active' : ''}`}
+                    onClick={() => setForecastMetric('orders')}
+                  >
+                    Orders
+                  </button>
+                </div>
+              </div>
+
+              <div className="kpi-grid" style={{ marginBottom: 14 }}>
+                <div className="kpi-card">
+                  <div className="kpi-label">Holt-Winters MAPE</div>
+                  <div className="kpi-value">{fcBlock.models.holt_winters.mape_pct.toFixed(2)}%</div>
+                  <div className="kpi-sub">RMSE {formatInt(fcBlock.models.holt_winters.rmse)}</div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">Seasonal Naive MAPE</div>
+                  <div className="kpi-value">{fcBlock.models.seasonal_naive.mape_pct.toFixed(2)}%</div>
+                  <div className="kpi-sub">RMSE {formatInt(fcBlock.models.seasonal_naive.rmse)}</div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">3M Moving Avg MAPE</div>
+                  <div className="kpi-value">{fcBlock.models.moving_avg_3m.mape_pct.toFixed(2)}%</div>
+                  <div className="kpi-sub">RMSE {formatInt(fcBlock.models.moving_avg_3m.rmse)}</div>
+                </div>
+              </div>
+
+              <div style={{ width: '100%', height: 270 }}>
+                <ResponsiveContainer>
+                  <LineChart data={fcBlock.series}>
+                    <CartesianGrid stroke={PALETTE.rule} strokeDasharray="2 3" />
+                    <XAxis dataKey="month" stroke={PALETTE.muted} fontSize={11} />
+                    <YAxis
+                      stroke={PALETTE.muted}
+                      fontSize={11}
+                      tickFormatter={(v) =>
+                        forecastMetric === 'sales' ? formatCompactCurrency(Number(v)) : formatInt(Number(v))
+                      }
+                    />
+                    <Tooltip contentStyle={TOOLTIP_STYLE} />
+                    <Legend />
+                    <Line type="monotone" dataKey="actual" name="Actual" stroke={PALETTE.ink} strokeWidth={2} dot={false} />
+                    <Line
+                      type="monotone"
+                      dataKey="holt_winters"
+                      name="Holt-Winters"
+                      stroke={PALETTE.terracotta}
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="seasonal_naive"
+                      name="Seasonal Naive"
+                      stroke={PALETTE.slate}
+                      strokeDasharray="4 3"
+                      strokeWidth={1.8}
+                      dot={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <p style={{ fontSize: 12, color: PALETTE.muted, marginTop: 10, marginBottom: 0 }}>
+                {mining.forecasting.notes}
+              </p>
+            </div>
+
+            {/* Method D: Association Rules */}
+            <div className="panel" style={{ marginBottom: 20 }}>
+              <div className="panel-header">
+                <div>
+                  <h3 className="panel-title">Method D · Market Basket Association Rules (FP-Growth)</h3>
+                  <span className="panel-caption">
+                    {formatInt(activeRules.multi_item_orders)} multi-item orders · {activeRules.rules.length} top rules
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className={`tab-btn ${ruleLevel === 'category' ? 'active' : ''}`}
+                    onClick={() => setRuleLevel('category')}
+                  >
+                    Category Level
+                  </button>
+                  <button
+                    type="button"
+                    className={`tab-btn ${ruleLevel === 'product' ? 'active' : ''}`}
+                    onClick={() => setRuleLevel('product')}
+                  >
+                    Product Level
+                  </button>
+                </div>
+              </div>
+              <div className="table-wrap">
+                <table className="ledger-table">
+                  <thead>
+                    <tr>
+                      <th>If Basket Contains</th>
+                      <th>Then Also Contains</th>
+                      <th className="num">Support</th>
+                      <th className="num">Confidence</th>
+                      <th className="num">Lift</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeRules.rules.map((r, idx) => (
+                      <tr key={idx}>
+                        <td>{r.antecedents.join(' + ')}</td>
+                        <td>{r.consequents.join(' + ')}</td>
+                        <td className="num">{formatPct(r.support * 100)}</td>
+                        <td className="num">{formatPct(r.confidence * 100)}</td>
+                        <td className="num mono">{r.lift.toFixed(2)}x</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ fontSize: 12, color: PALETTE.muted, marginTop: 10, marginBottom: 0 }}>
+                {mining.association.notes}
+              </p>
+            </div>
+
+            {/* Method B: Anomaly Detection & Source Record Evidence */}
+            <div className="panel">
+              <div className="panel-header">
+                <h3 className="panel-title">Method B · Statistical Anomaly Evidence (Isolation Forest + IQR)</h3>
+                <span className="panel-caption">
+                  {formatInt(mining.anomalies.iforest_anomaly_count)} flagged ({mining.anomalies.iforest_anomaly_rate_pct}%) ·{' '}
+                  {formatInt(mining.anomalies.overlap_with_iqr_multi)} match 2+ IQR flags
+                </span>
+              </div>
+              <div className="table-wrap">
+                <table className="ledger-table">
+                  <thead>
+                    <tr>
+                      <th>Item ID</th>
+                      <th>Date</th>
+                      <th>Product</th>
+                      <th>Market</th>
+                      <th className="num">Sales</th>
+                      <th className="num">Profit</th>
+                      <th className="num">Delay (d)</th>
+                      <th>Top Drivers</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {mining.anomalies.top_records.map((rec) => (
+                      <tr key={rec.order_item_id}>
+                        <td className="mono">#{rec.order_item_id}</td>
+                        <td className="mono">{rec.order_date}</td>
+                        <td>{rec.product_name}</td>
+                        <td>{rec.market}</td>
+                        <td className="num">{formatCurrency(rec.sales)}</td>
+                        <td className="num">{formatCurrency(rec.order_profit)}</td>
+                        <td className="num">{rec.shipping_delay_days}</td>
+                        <td className="mono" style={{ fontSize: 11 }}>{rec.top_drivers.join(' · ')}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p style={{ fontSize: 12, color: PALETTE.muted, marginTop: 10, marginBottom: 0 }}>
+                {mining.anomalies.notes}
+              </p>
+            </div>
+          </main>
+        );
+      })()}
 
       {/* ---------------- PROVENANCE ---------------- */}
       {!loading && !error && tab === 'provenance' && provenance && (
