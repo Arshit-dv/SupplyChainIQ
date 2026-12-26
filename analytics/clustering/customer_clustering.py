@@ -54,21 +54,28 @@ def build_customer_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def _label_cluster(row: pd.Series, overall: pd.Series) -> str:
-    """Assign a concise, data-driven label from cluster centroids vs overall medians."""
-    high_freq = row["order_frequency"] >= overall["order_frequency"]
-    high_sales = row["monetary_sales"] >= overall["monetary_sales"]
-    recent = row["recency_days"] <= overall["recency_days"]
-    high_late = row["late_delivery_rate"] >= overall["late_delivery_rate"] * 1.15
+    """Assign a distinct, data-driven label from cluster centroids vs overall medians."""
+    high_freq = row["order_frequency"] >= max(overall["order_frequency"] * 1.5, 4.0)
+    mid_freq = row["order_frequency"] >= max(overall["order_frequency"], 2.0)
+    dormant = row["recency_days"] >= max(overall["recency_days"] * 1.5, 365.0)
+    high_discount = row["avg_discount_rate"] >= max(overall["avg_discount_rate"] * 1.25, 0.13)
+    very_late = row["late_delivery_rate"] >= 0.75
+    very_ontime = row["late_delivery_rate"] <= 0.15
 
-    if high_freq and high_sales and recent:
-        return "High-Value Loyalists (At-Risk Logistics)" if high_late else "High-Value Loyalists"
-    if not recent and not high_freq:
-        return "Dormant / Low-Frequency Buyers"
-    if high_late:
-        return "Late-Delivery Exposed Buyers"
-    if row["avg_discount_rate"] >= overall["avg_discount_rate"] * 1.15:
-        return "Discount-Sensitive Regulars"
-    return "Core Steady Customers"
+    if high_freq and not dormant:
+        return "High-Value Repeat Customers"
+    if dormant and mid_freq:
+        return "Dormant Mid-Value Buyers"
+    if dormant:
+        return "Dormant Occasional Buyers"
+
+    # Recent / lower-frequency cohorts split cleanly by discount sensitivity & delivery outcome
+    discount_tag = "Discount-Driven" if high_discount else "Full-Price"
+    if very_late:
+        return f"Recent {discount_tag}, Late-Delivered"
+    if very_ontime:
+        return f"Recent {discount_tag}, On-Time"
+    return f"Recent {discount_tag}, Mixed Delivery"
 
 
 def run_customer_clustering(

@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-26T09:48:59.269935+00:00",
+  "generated_at_utc": "2026-12-26T10:04:35.173446+00:00",
   "dataset_id": "dataco_smart_supply_chain",
   "source_sha256": "fa6d022ed437155e1a2f0378710602848703c8a7f203f7ff5d77805bf8480aa6",
   "rows_analyzed": 180519,
@@ -51,7 +51,7 @@
     "clusters": [
       {
         "cluster_id": 0,
-        "label": "Core Steady Customers",
+        "label": "High-Value Repeat Customers",
         "customer_count": 7210,
         "share_pct": 34.91,
         "avg_recency_days": 238.8,
@@ -63,7 +63,7 @@
       },
       {
         "cluster_id": 3,
-        "label": "Core Steady Customers",
+        "label": "Dormant Mid-Value Buyers",
         "customer_count": 3693,
         "share_pct": 17.88,
         "avg_recency_days": 545.4,
@@ -75,7 +75,7 @@
       },
       {
         "cluster_id": 1,
-        "label": "Core Steady Customers",
+        "label": "Recent Full-Price, On-Time",
         "customer_count": 2510,
         "share_pct": 12.15,
         "avg_recency_days": 90.3,
@@ -87,7 +87,7 @@
       },
       {
         "cluster_id": 2,
-        "label": "Late-Delivery Exposed Buyers",
+        "label": "Recent Full-Price, Late-Delivered",
         "customer_count": 3012,
         "share_pct": 14.58,
         "avg_recency_days": 85.9,
@@ -99,7 +99,7 @@
       },
       {
         "cluster_id": 5,
-        "label": "Discount-Sensitive Regulars",
+        "label": "Recent Discount-Driven, On-Time",
         "customer_count": 1895,
         "share_pct": 9.18,
         "avg_recency_days": 84.0,
@@ -111,7 +111,7 @@
       },
       {
         "cluster_id": 4,
-        "label": "Late-Delivery Exposed Buyers",
+        "label": "Recent Discount-Driven, Late-Delivered",
         "customer_count": 2332,
         "share_pct": 11.29,
         "avg_recency_days": 79.6,

@@ -859,17 +859,17 @@ export default function App() {
         return (
           <main className="page-section">
             <div className="section-heading">
-              <h2>Evaluated Data Mining — Methods B, C, D &amp; E</h2>
+              <h2>Pattern Discovery Lab — EDA &amp; Data Mining</h2>
               <span className="section-note">
                 {formatInt(mining.rows_analyzed)} clean rows · SHA {mining.source_sha256.slice(0, 12)}
               </span>
             </div>
 
-            {/* Method C: Customer RFM + Logistics Clustering */}
+            {/* Customer RFM + Logistics Clustering */}
             <div className="grid-wide-narrow" style={{ marginBottom: 20 }}>
               <div className="panel">
                 <div className="panel-header">
-                  <h3 className="panel-title">Method C · Customer Segments (K-Means, k={mining.clustering.selected_k})</h3>
+                  <h3 className="panel-title">Customer Segmentation (K-Means, k={mining.clustering.selected_k})</h3>
                   <span className="panel-caption">
                     Silhouette {mining.clustering.selected_silhouette} · {formatInt(mining.clustering.customer_count)} customers
                   </span>
@@ -929,11 +929,11 @@ export default function App() {
               </div>
             </div>
 
-            {/* Method E: Chronological Demand Forecasting */}
+            {/* Chronological Demand Forecasting */}
             <div className="panel" style={{ marginBottom: 20 }}>
               <div className="panel-header">
                 <div>
-                  <h3 className="panel-title">Method E · Monthly Demand Forecasting (Chronological Holdout)</h3>
+                  <h3 className="panel-title">Monthly Demand Forecasting (Chronological Holdout)</h3>
                   <span className="panel-caption">
                     Train: {fcBlock.train_range} · Test: {fcBlock.test_range}
                   </span>
@@ -1014,11 +1014,11 @@ export default function App() {
               </p>
             </div>
 
-            {/* Method D: Association Rules */}
+            {/* Association Rules */}
             <div className="panel" style={{ marginBottom: 20 }}>
               <div className="panel-header">
                 <div>
-                  <h3 className="panel-title">Method D · Market Basket Association Rules (FP-Growth)</h3>
+                  <h3 className="panel-title">Market Basket Association Rules (FP-Growth)</h3>
                   <span className="panel-caption">
                     {formatInt(activeRules.multi_item_orders)} multi-item orders · {activeRules.rules.length} top rules
                   </span>
@@ -1069,10 +1069,10 @@ export default function App() {
               </p>
             </div>
 
-            {/* Method B: Anomaly Detection & Source Record Evidence */}
+            {/* Anomaly Detection & Source Record Evidence */}
             <div className="panel">
               <div className="panel-header">
-                <h3 className="panel-title">Method B · Statistical Anomaly Evidence (Isolation Forest + IQR)</h3>
+                <h3 className="panel-title">Statistical Anomaly Detection (Isolation Forest + IQR)</h3>
                 <span className="panel-caption">
                   {formatInt(mining.anomalies.iforest_anomaly_count)} flagged ({mining.anomalies.iforest_anomaly_rate_pct}%) ·{' '}
                   {formatInt(mining.anomalies.overlap_with_iqr_multi)} match 2+ IQR flags
